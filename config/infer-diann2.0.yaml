@@ -1,0 +1,40 @@
+# 精简版。相对路径以本文件所在目录为基准。候选来自 DIA-NN 2.0 的 target 和 decoy。
+General:
+  output_dir: ../results/project_2.0  # 每个 Run 在此目录下直接生成三份报告
+  use_cuda: true
+  gpu: null                 # null 继承环境
+  threads: 16
+
+Loader:
+  workers: 4                # 0 为主进程加载
+  batch_size: 256
+
+Input:
+  # fasta、library、report 三选一。mzml 可填文件、目录或路径列表。
+  mzml: []
+  fasta: null
+  library: null             # 原始 target 库
+  report: []                # 每项是一对 [报告, 含 decoy 的输出库]
+  # 用已有报告时，将上一行替换为以下内容并填写实际路径
+  # report:
+  #   - [/data/2.0/all_report.parquet, /data/2.0/all_lib.parquet]
+  data_root: null           # 自动查找 ms/ 下的 mzML 和 lib/ 下的原始库
+
+Search:
+  candidate_source: "2.0"
+  diann_path: ../tools/diann-2.0/diann-linux
+  second_round: true          # 仅在开启 MBR 时生效，true 先跨轮校准，false 首轮后直接做 MBR
+  library_q: 0.05
+
+Infer:
+  checkpoint: null          # 默认使用项目根目录下的 checkpoints/model.pt
+  fdr: 0.01
+
+Protein:
+  fdr: 0.01                # 单 run 蛋白组 q 阈值
+  q_mode: auto             # 证据不足时正式蛋白 q 留空
+  top_k: 3                 # 蛋白内的前体数，与碎片 TopK 独立
+
+MBR:
+  enabled: false             # 关闭时只跑首轮，不建项目库。开启时只输出 MBR 完成后的三份报告
+  candidate_q: 0.05

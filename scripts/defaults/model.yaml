@@ -1,0 +1,291 @@
+General:
+  dtype: float
+  seed: 2025
+Database:
+  preprocess_smooth: true
+  ppm_smoothing: false
+  padding_token: 28
+  read_batch_size: 256
+  peptide_vocab_path: Vocab/peptide_vocab.txt
+  modification_vocab_path: Vocab/modification_vocab.txt
+  smooth_sigma: 0.5
+  fragment_library_intensity: true
+  expected_raw_support_contract:
+    version: xicv8-rawsupport-v1
+    rt_dim: 12
+    precursor_slots: 4
+    fragment_slots: 12
+    ion_selection: source order, first 4/12, right zero padding; one mapping for all
+      ion fields
+    slot_valid: finite theoretical mz > 0; independent of acquired signal
+    rt_unit: second
+    grid: linspace of valid deduplicated MS1/MS2 union
+    binning: midpoints; ties right; zero span -> bin T//2; outside grid is error
+    intensity:
+      sigma: 0.5
+      smooth: true
+      boundary: nearest
+      extrapolation: endpoint appearance only
+      normalization: per MS level max + 1e-5 after selection
+      same_rt: mean distinct scans for appearance only
+    ppm: signed matched finite raw moments only; no interpolation/smoothing; population
+      std
+    match: true/false/null; null unknown; no inference from intensity or ppm
+    scan_identity: project/file/source namespace + MS level + scan_id + configured
+      extra axes
+    scan_identity_extra_fields:
+      pre: []
+      frag: []
+    dedup: exact RT/context/selected intensity/PPM/match equality; equal NaNs
+    context: MS1; MS2 exact float64 valid isolation bounds; unknown group is not comparable
+    cross_level:
+      enabled: true
+      tau_source: fixed_config_seconds
+      tau_seconds: 1.0
+      mapping: previous; aligned raw scan axes; delta checked against RT
+      missing: invalidate, never guess
+      weight: exp(-delta/tau); cap sum at 1 per unique MS1 across all contexts
+    float32:
+      rtol: 1.0e-06
+      atol: 1.0e-06
+    invalid_intensity: reject_record_and_audit
+    source_id: sha256(project_id,file_id,source basename,zero-based row); audit only
+    schema: fixed-size arrays; typed variable per-context structs; no processed PPM
+      arrays
+Model:
+  architecture: evidence_diaclip_raw_support_v3_3
+  direct_count_features: true
+  sequence_cls_id: 29
+  sequence_sep_id: 27
+  fragment_loss_vocab:
+  - unknown
+  - noloss
+  - h2o
+  - nh3
+  rt_dim: 12
+  ion_num: 12
+  d_model: 512
+  hidden_layer: 1024
+  n_head: 8
+  dropout: 0.15
+  max_charge: 10
+  max_modification: 16
+  peptide_encoding_layer_num: 3
+  candidate_ion_layers: 2
+  xic_ion_layers: 2
+  decoding_layer_num: 2
+  projection_dim: 512
+  mz_bins: 512
+  mz_rbf_width_factor: 2.0
+  max_mz_range: 2500
+  xic_ppm_scale: 10.0
+  trace_channels: 32
+  xic_use_theoretical_mz: true
+  pair_scale_init: 10.0
+  pair_bias_init: -2.0
+  use_library_intensity: true
+  rt_embedding:
+    enabled: true
+    hidden_dim: 64
+    output_dim: 32
+    dropout: 0.1
+    scale_min: 0.7164716079711914
+  feature_contract:
+    version: v33-features-14-26-v1
+    time_names:
+    - log_intensity
+    - ion_shape
+    - time
+    - ppm_mean
+    - ppm_abs_mean
+    - ppm_std
+    - log_acq_count
+    - log_known_count
+    - log_hit_count
+    - log_ppm_count
+    - hit_rate
+    - ppm_valid
+    - time_coverage
+    - ppm_std_valid
+    summary_names:
+    - intensity_mean
+    - intensity_max
+    - intensity_std
+    - relative_area
+    - centroid
+    - width
+    - log_window_duration
+    - hit_rate
+    - hit_rate_valid
+    - known_fraction
+    - raw_has_signal
+    - has_match
+    - log_n_acq
+    - log_n_known
+    - log_n_hit
+    - log_n_ppm
+    - ppm_mean
+    - ppm_abs_mean
+    - ppm_std
+    - ppm_valid
+    - log_median_scan_dt
+    - cadence_valid
+    - independent_count_valid
+    - log_n_contexts
+    - context_known
+    - ppm_std_valid
+    relation_names:
+    - reliability_times_shape_corr
+    - reliability_times_apex_lag
+    - reliability_times_centroid_lag
+    - raw_cohit_rate
+    - shape_reliability
+    - log_raw_cohit_count
+    - log_pair_known_count
+    - cohit_rate_valid
+    - shape_pair_valid
+    - pair_slot_valid
+    physical_names:
+    - fragment_raw_signal_fraction
+    - fragment_slot_fraction
+    - precursor_raw_signal_fraction
+    - fragment_has_match_fraction
+    - fragment_known_fraction
+    - fragment_known_valid_fraction
+    - fragment_reliable_correlation
+    - fragment_min_reliable_correlation
+    - fragment_shape_valid_fraction
+    - fragment_shape_reliability
+    - fragment_reliable_apex_lag
+    - fragment_reliable_centroid_lag
+    - fragment_cohit_rate
+    - fragment_cohit_valid_fraction
+    - ms1_ms2_reliable_correlation
+    - ms1_ms2_shape_reliability
+    - ms1_ms2_shape_valid_fraction
+    - ms1_ms2_effective_cohit_rate
+    - ms1_ms2_cohit_valid_fraction
+    - fragment_abs_ppm
+    - fragment_ppm_std
+    - fragment_ppm_valid_fraction
+    - fragment_ppm_std_valid_fraction
+    - precursor_abs_ppm
+    - precursor_ppm_valid_fraction
+    - precursor_ppm_std_valid_fraction
+    - library_cosine
+    - library_l1
+    - library_coverage
+    - library_evidence_coverage
+    - window_log_duration
+    - log_n_acq
+    - log_n_known
+    - log_n_hit
+    - log_n_ppm
+    std_validity: explicit_time_and_summary
+    time_dim: 14
+    summary_dim: 26
+    relation_dim: 10
+    physical_dim: 35
+  raw_support_contract:
+    version: xicv8-rawsupport-v1
+    rt_dim: 12
+    precursor_slots: 4
+    fragment_slots: 12
+    ion_selection: source order, first 4/12, right zero padding; one mapping for all
+      ion fields
+    slot_valid: finite theoretical mz > 0; independent of acquired signal
+    rt_unit: second
+    grid: linspace of valid deduplicated MS1/MS2 union
+    binning: midpoints; ties right; zero span -> bin T//2; outside grid is error
+    intensity:
+      sigma: 0.5
+      smooth: true
+      boundary: nearest
+      extrapolation: endpoint appearance only
+      normalization: per MS level max + 1e-5 after selection
+      same_rt: mean distinct scans for appearance only
+    ppm: signed matched finite raw moments only; no interpolation/smoothing; population
+      std
+    match: true/false/null; null unknown; no inference from intensity or ppm
+    scan_identity: project/file/source namespace + MS level + scan_id + configured
+      extra axes
+    scan_identity_extra_fields:
+      pre: []
+      frag: []
+    dedup: exact RT/context/selected intensity/PPM/match equality; equal NaNs
+    context: MS1; MS2 exact float64 valid isolation bounds; unknown group is not comparable
+    cross_level:
+      enabled: true
+      tau_source: fixed_config_seconds
+      tau_seconds: 1.0
+      mapping: previous; aligned raw scan axes; delta checked against RT
+      missing: invalidate, never guess
+      weight: exp(-delta/tau); cap sum at 1 per unique MS1 across all contexts
+    float32:
+      rtol: 1.0e-06
+      atol: 1.0e-06
+    invalid_intensity: reject_record_and_audit
+    source_id: sha256(project_id,file_id,source basename,zero-based row); audit only
+    schema: fixed-size arrays; typed variable per-context structs; no processed PPM
+      arrays
+  shape_reliability:
+    kappa: 2.0
+    min_distinct_rt: 3
+    min_grid_points: 3
+    variance_epsilon: 1.0e-12
+    coverage: pair_raw_span_over_window
+    count: min_pair_known_directional_hits
+    mixed_context: disable_shape
+Input:
+  mode: mzml_report
+  candidate_source: diann27_target_diann232_decoy
+  missing_library: exclude
+  ambiguous_report: exclude_all
+Infer:
+  checkpoint_path: ../../checkpoints/model.pt
+  run: null
+  quant_topk: 6
+  model_module: Model
+  dataset_adapter: Dataset:RawSupportDataset
+  checkpoint_sha256: 77c0ea51d8b45a6537db5964f92e3ab653c79ae5a792c8cf015dddce6a3a6b0d
+Preprocess: {}
+XIC Parameter:
+  ppm_tolerance: 25
+  rt_bin_size: 1.0
+  ms1_pairing: previous
+  ms1_max_gap_sec: 0.0
+  version: v8
+XICv8:
+  enabled: true
+V8: {}
+RawSupport:
+  enabled: true
+  version: xicv8-rawsupport-v1
+  scan_identity_extra_fields:
+    pre: []
+    frag: []
+  cross_level:
+    enabled: true
+    tau_seconds: 1.0
+Refinement:
+  protocol: diaclip_tailfix_nested_anchor_20261210
+  base_pep: score_logit_density_ratio_cv_pi0_1
+  folds: 5
+  lambda_primary: 1.0
+  sibling_pep_threshold: 0.01
+  min_global_per_class: 20
+  min_stratum_per_class: 200
+  primary_ties: pep_then_original_model_q
+  parent_mapping: validated_original_library_consecutive_index
+  duplicate_policy: require_unique_after_ambiguous_report_exclusion
+  iterations: 1
+  C_grid:
+  - 0.1
+  - 1
+  - 10
+  - 100
+  - 1000
+  pseudo_per_bin: 0.0
+  primary_model_q: unscaled_td
+  calibration_threads: 1
+  calibration_workers: 8

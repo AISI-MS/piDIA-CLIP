@@ -1,0 +1,47 @@
+version: "4.0"
+reports: null
+report_glob: "*.diaclip.all.parquet"
+runs_json: null
+workers: 2
+output_dir: null
+q_mode: reported
+direct_q: 0.01
+rescue:
+  enabled: true
+  candidate_q: 0.05
+  candidate_upper_inclusive: false
+  min_other_direct_runs: 3
+  rt_tolerance_min: 0.30
+  require_positive_receiver_quantity: true
+xic:
+  source: receiver_xic_v8
+  apex: observed_rt
+  max_abs_ppm: 12.0
+  full_weight_cycles: 1.5
+  zero_weight_cycles: 2.5
+quantification:
+  top_k: 6
+  minimum_positive_areas: 1
+  fit_on: direct_only
+  min_runs_per_fragment: 2
+  min_fragments: 3
+  response_iterations: 2
+  mad_offset_log2: 0.20
+  robust_iterations: 3
+  robust_scale_log2: 0.65
+  fragment_selection: library_top6_before_v4_integration
+  fallback: library_top6_full_window_by_precursor
+  rescue_failure: missing
+calibration:
+  fit_on: direct_only
+  mode: stable_local
+  folds: 5
+  min_training_anchors: 1001
+  min_stable_anchors: 1001
+  intensity_bins: 4
+  rt_bins: 12
+  min_bin_anchors: 150
+  shrinkage: 400
+  max_local_abs_log2: 0.5
+  insufficient_anchors: skip_and_flag
+imputation: false

@@ -1,0 +1,135 @@
+# 详细版。相对路径以本文件所在目录为基准。候选来自 DIA-NN 2.0 的 target 和 decoy。
+# 默认设置与同版本精简版一致。null 表示自动或继承。
+General:
+  output_dir: ../results/project_2.0  # 每个 Run 在此目录下直接生成三份报告
+  use_cuda: true
+  gpu: null                   # 单个 GPU 编号，null 继承 CUDA_VISIBLE_DEVICES
+  threads: 16                 # 默认用于 DIA-NN、XIC 提取与 CPU 推理
+  seed: 2025                  # 推理阶段 Python、NumPy 和 PyTorch 随机种子
+  dry_run: false              # true 只检查输入并打印计划
+
+Loader:
+  workers: 4                  # 0 在主进程加载
+  batch_size: 256             # 每个模型批次的候选数
+  read_batch_size: 256        # 每次从原始 XIC 读取的行数
+  prefetch_factor: 1          # 每个加载进程预取的批次数，workers 为 0 时忽略
+  pin_memory: false           # CUDA 加载时使用锁页内存
+  validation_raw_limit: null  # 仅供调试。每轮每个样本只读取前 N 条，可能导致校准样本不足
+
+Input:
+  mode: auto                  # auto / fasta / library / report
+  mzml: []                    # 文件、目录或列表，首轮已有报告时可由日志定位
+  fasta: null                 # 以下三项只填一项
+  library: null               # 原始 target 谱库
+  report: []                  # 每项为 [DIA-NN 报告, 同版本含 decoy 的输出库]
+  # 用已有报告时，将上一行替换为以下内容并填写实际路径
+  # report:
+  #   - [/data/2.0/all_report.parquet, /data/2.0/all_lib.parquet]
+  data_root: null             # 自动查找 ms/ 下的 mzML 和 lib/ 下的原始库
+  missing_library: exclude    # 同版本同标签库缺失时 exclude 排除并记录，error 停止
+
+Validation:
+  training_config_path: null  # 可选训练 YAML，额外核对词表 ID 顺序和维度，不载入其模型设置
+
+Cache:
+  project_id: null            # 默认取 output_dir 最后一层名称，用于 XIC 来源追踪
+  raw_cache_dir: null         # 默认使用临时 XIC 缓存，指定输出目录外的路径可保留
+  parent_cache_dir: null      # 默认使用临时原始库索引，指定输出目录外的路径可保留
+
+Search:
+  candidate_source: "2.0"
+  diann_path: ../tools/diann-2.0/diann-linux
+  second_round: true          # 仅在开启 MBR 时生效，true 先跨轮校准，false 首轮后直接做 MBR
+  library_q: 0.05             # 首轮 target 建项目库的 q 上限
+
+DIA_NN:
+  threads: null               # 继承 General.threads，包括预测、导出和两轮搜索
+  unimod4: true               # FASTA 预测和原生搜索均传 --unimod4
+  rt_profiling: true
+  matrices: true              # 仅控制 DIA-NN 的临时输出，最终不单独保存矩阵
+  qvalue: 1.0                 # DIA-NN 候选报告阈值。降低可能减少 decoy 并影响校准
+  out_lib_qvalue: 1.0         # DIA-NN 输出库阈值
+
+FASTA:                        # 仅对 FASTA 预测生效，对应 DIA-NN 的命令行参数
+  cut: "K*,R*"
+  missed_cleavages: 1
+  min_pep_len: 7
+  max_pep_len: 30
+  min_pr_mz: 300
+  max_pr_mz: 1800
+  min_pr_charge: 1
+  max_pr_charge: 4
+  min_fr_mz: 200
+  max_fr_mz: 1800
+
+XIC:
+  ppm_tolerance: 25           # 提取窗口，至少覆盖 MBR.Quantification.max_abs_ppm
+  rt_bin_size: 1.0            # RT 索引分箱大小
+  ms1_max_gap_sec: 0.0        # previous MS1 最大间隔，0 不限制
+
+Infer:
+  checkpoint: null            # 默认使用项目根目录下的 checkpoints/model.pt
+  dtype: float32              # float32 或 CUDA float16 混合精度
+  fdr: 0.01                   # 报告的前体 q 阈值
+
+Library:                      # 二轮项目库的 RT 一致性检查
+  anchor_q: null              # 默认取 0.01 和 Search.library_q 中的较小值
+  min_common_anchors: 1001    # 单样本只需一个锚点
+  max_abs_median: 2.0         # RT 差中位数绝对值上限
+  max_p95_absolute: 10.0      # RT 绝对差的第 95 百分位上限
+
+Refinement:                   # PEP 与蛋白证据校准。修改后需重新评估鉴定结果
+  folds: 5                    # 蛋白连通分量分折，嵌套验证至少需要 4 折
+  calibration_threads: 1      # 每个校准进程的 BLAS 线程数
+  calibration_workers: 8      # 0 使用原算法，1 在主进程加速，>1 使用进程池加速
+  C_grid: [0.1, 1, 10, 100, 1000]
+  min_global_per_class: 20    # 校准训练集每类最少样本数
+  min_stratum_per_class: 200  # 各支持度分层的每类最少样本数
+  sibling_pep_threshold: 0.01 # 同蛋白其他肽段家族的强支持阈值
+  lambda_primary: 1.0         # 蛋白证据修正强度，0 只用基础 PEP
+  operating_points: [0.001, 0.005, 0.01, 0.02, 0.05]  # 质控统计使用的 q 阈值
+
+Protein:                      # 对各 run 的最终直接鉴定做蛋白组分析，不使用 MBR 补回
+  fdr: 0.01                   # 蛋白组 q 阈值，联合通过还要求满足 Infer.fdr
+  q_mode: auto                # auto 审核搜索机会，exploratory 将正式蛋白组 q 留空
+  query_manifest: null        # 可选，上游提供的完整双侧查询状态 Parquet
+  contaminant_regex: 'CON__|contam'
+  top_k: 3                    # 每蛋白取至多 k 个前体平均，0 为 MAD 过滤后全平均
+  iqr_multiplier: 1.5         # k > 0 时用于线性强度
+  mad_multiplier: 3.5         # k = 0 时用于 log2 强度
+
+MBR:
+  enabled: false             # 关闭时只跑首轮，不建项目库。开启时只输出 MBR 完成后的三份报告
+
+  Quantification:               # 关闭 MBR 时，direct_q、top_k 和 minimum_positive_areas 仍生效
+    workers: null               # 默认 max(1, Loader.workers)
+    direct_q: null              # 默认沿用 Infer.fdr
+    top_k: 6                    # 谱库强度排序，1 到 12。Quant v2 参考值为 6
+    minimum_positive_areas: 1   # 全窗口正面积数下限，达不到时记为缺失
+    max_abs_ppm: 12             # 稳健定量质量误差上限
+    full_weight_cycles: 1.5     # 距峰顶不超过此周期数给全权重
+    zero_weight_cycles: 2.5     # 达到此周期数权重降为 0
+    min_runs_per_fragment: 2    # 学习碎片响应所需的直接鉴定进样数
+    min_fragments: 3            # 稳健定量和补回所需的支持碎片数
+    response_iterations: 2
+    mad_offset_log2: 0.20
+    robust_iterations: 3
+    robust_scale_log2: 0.65
+
+  Calibration:                  # 只用直接鉴定拟合跨运行定量校准
+    folds: 5
+    min_training_anchors: 1001
+    min_stable_anchors: 1001
+    intensity_bins: 4
+    rt_bins: 12
+    min_bin_anchors: 150
+    shrinkage: 400
+    max_local_abs_log2: 0.5
+
+  Rescue:                     # 跨 Run 补回条件
+    candidate_q: 0.05           # 弱候选 q 上限，开启时须大于 MBR.Quantification.direct_q
+    candidate_upper_inclusive: false
+    min_other_direct_runs: 3    # 至少需要的其他直接供体数
+    rt_tolerance_min: 0.30      # 接收端 RT 允许误差，单位为分钟
+
+# 模型结构、特征与权重签名、previous MS1、两类候选、禁止插补和只用直接鉴定拟合保持固定。

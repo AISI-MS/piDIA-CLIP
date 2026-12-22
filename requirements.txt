@@ -1,14 +1,13 @@
-# Core
-torch==2.7.1
-torchaudio==2.7.1
-torchvision==0.22.1
-numpy==2.3.1
-pandas==2.3.1
-scikit-learn==1.7.0
-scipy==1.16.0
-tensorboard==2.19.0
-
-# Progress & I/O
-tqdm==4.67.1
-lxml==6.0.0
-pyarrow==20.0.0
+# Reference environment (Linux, Python 3.12). Use a PyTorch source that provides this CUDA build.
+torch==2.14.1+cu126
+numpy==2.5.2
+pandas==3.0.6
+scipy==1.18.1
+tqdm==4.70.1
+lxml==6.1.3
+pyarrow==25.0.1
+PyYAML==6.0.3
+numba==0.68.1
+scikit-learn==1.9.1
+threadpoolctl==3.7.0
+joblib==1.6.0
