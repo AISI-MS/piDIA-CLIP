@@ -1,0 +1,20 @@
+General:
+  threads: 16
+  output_dir: ../xic-entrapment
+
+Input:
+  dirs:
+    - /data/project/run
+  work_dir: DIANN_2.3.2_entrapment_HYEM
+  library: all_lib.parquet
+  report: all_report.parquet
+  project_id: null
+  is_tims: false
+
+Extraction:
+  filter: target
+  output_suffix: infopos.rtinfo.intinfo.v8
+  ppm_tolerance: 25.0
+  ms1_pairing: previous
+  ms1_max_gap_sec: 0
+  rt_jitter_enabled: false

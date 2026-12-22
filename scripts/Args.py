@@ -1,43 +1,57 @@
-import os
-import configparser
-import argparse
+"""YAML settings for the v3.3 training pipeline."""
+from copy import deepcopy
+from pathlib import Path
+
+import yaml
+
+from cache_api import SPLIT_SALT, contract_from_args
+from DIAModel.RawSupportContract import ARCHITECTURE, FEATURE_CONTRACT, SHAPE_RELIABILITY
+
+
 class Args:
-    def __init__(self, config_path = './setting.config'):
-        self.config_path = config_path
-        if os.path.exists(self.config_path):
-            self.config = configparser.ConfigParser()
-            self.config.read(self.config_path)
-        else:
-            print(f"Config file {self.config_path} does not exist, create new config file at {self.config_path}")
-    
+    def __init__(self, config_path):
+        path = Path(config_path).resolve()
+        self.config_path = str(path)
+        self.config = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(self.config, dict):
+            raise ValueError("Expected a YAML mapping")
+        for section in ("General", "Database", "Model", "Train", "Loss"):
+            if not isinstance(self.config.get(section), dict):
+                raise ValueError(f"Missing or invalid section: {section}")
+
+        # Resolve project paths independently of the shell's working directory.
+        for section in ("Database", "Train", "Logging", "Model"):
+            for key, value in self.config.get(section, {}).items():
+                if isinstance(value, str) and (key.endswith(("_path", "_dir")) or key == "logdir"):
+                    self.config[section][key] = str((path.parent.parent / value).resolve())
+
+        db = self.config["Database"]
+        if db.get("data_type", "parquet") != "parquet" or db.get("loader_backend", "arrow_batch") != "arrow_batch":
+            raise ValueError("Training reads the v3.3 Parquet cache with the Arrow loader")
+        if db.get("split_salt", SPLIT_SALT) != SPLIT_SALT:
+            raise ValueError("Incompatible peptide split in training configuration")
+        model = self.config["Model"]
+        if model.get("architecture", ARCHITECTURE) != ARCHITECTURE:
+            raise ValueError("Incompatible v3.3 model configuration")
+
+        # The v3.3 definitions are built in. Older YAML files named an external copy.
+        model.pop("evidence_contract_path", None)
+        # Old snapshots carry these fields inline. Reject inconsistent settings
+        # instead of silently substituting different inputs at resume time.
+        expected = {
+            "feature_contract": deepcopy(FEATURE_CONTRACT),
+            "raw_support_contract": contract_from_args(self),
+            "shape_reliability": deepcopy(SHAPE_RELIABILITY),
+        }
+        for key, value in expected.items():
+            if model.get(key, value) != value:
+                raise ValueError(f"Incompatible Model.{key}")
+            model[key] = value
+
     def get_config(self, section, option, default=None):
-        if section in self.config and option in self.config[section]:
-            value = self.config[section][option]
-            if value.lower() == 'true':
-                return True
-            elif value.lower() == 'false':
-                return False
-            try:
-                value = value.strip()
-                if any(c in value for c in ('.', 'e', 'E')):
-                    return float(value)
-                return int(value)
-            except ValueError:
-                return value
-        return default
-    
-    def save_config(self):
-        with open(self.config_path, 'w') as configfile:
-            self.config.write(configfile)
-
-    def set_config(self, section, option, value, is_save = True):
-        if section not in self.config:
-            self.config.add_section(section)
-        self.config[section][option] = str(value)
-        if is_save:
-            self.save_config()
-
-def init_arg_parser():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--config', type=str, help='Path to the config file')
-    return parser
+        current = self.config.get(section, {})
+        for part in option.split("."):
+            if not isinstance(current, dict) or part not in current:
+                return default
+            current = current[part]
+        return current

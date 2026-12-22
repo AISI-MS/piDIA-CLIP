@@ -1,0 +1,40 @@
+General:
+  seed: 2025
+
+Database:
+  file_path: ../../xic-train
+  cache_dir: ../../cache-new
+  split_ratio: [0.9, 0.1, 0.0]
+  shuffle: true
+  preprocess_smooth: true
+  smooth_sigma: 0.5
+  peptide_vocab_path: ../../scripts/Vocab/peptide_vocab.txt
+  modification_vocab_path: ../../scripts/Vocab/modification_vocab.txt
+  padding_token: 28
+  cache_chunk_size: 409600
+  read_batch_size: 4096
+
+Model:
+  rt_dim: 12
+  ion_num: 12
+  max_charge: 10
+  max_modification: 16
+
+RawSupport:
+  scan_identity_extra_fields:
+    pre: []
+    frag: []
+  cross_level:
+    enabled: true
+    tau_seconds: 1.0
+
+Parallel:
+  process_workers: 64
+  max_in_flight: 128
+  max_pending_writes: 8
+  task_rows: 4096
+  write_processes: 8
+  max_staging_gb: 32
+  estimated_staging_bytes_per_row: 32768
+  native_threads: 1
+  progress_interval_seconds: 5

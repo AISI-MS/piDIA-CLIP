@@ -1,0 +1,93 @@
+# Train from a validated Parquet cache built by preprocess/cache-build/build_cache.py.
+General:
+  device: cuda
+  dtype: float
+  seed: 2025
+Database:
+  cache_dir: ./cache-new
+  shuffle: true
+  preprocess_smooth: true
+  smooth_sigma: 0.5
+  fragment_library_intensity: true
+  peptide_vocab_path: scripts/Vocab/peptide_vocab.txt
+  modification_vocab_path: scripts/Vocab/modification_vocab.txt
+  padding_token: 28
+  per_device_batch_size: 2048
+  num_workers: 8
+  pin_memory: true
+  prefetch_factor: 2
+  read_batch_size: 10240
+  max_samples_per_rank: null
+Model:
+  direct_count_features: true
+  sequence_cls_id: 29
+  sequence_sep_id: 27
+  fragment_loss_vocab: [unknown, noloss, h2o, nh3]
+  rt_dim: 12
+  ion_num: 12
+  d_model: 512
+  hidden_layer: 1024
+  n_head: 8
+  dropout: 0.15
+  max_charge: 10
+  max_modification: 16
+  peptide_encoding_layer_num: 3
+  candidate_ion_layers: 2
+  xic_ion_layers: 2
+  decoding_layer_num: 2
+  projection_dim: 512
+  mz_bins: 512
+  mz_rbf_width_factor: 2.0
+  max_mz_range: 2500
+  xic_ppm_scale: 10.0
+  trace_channels: 32
+  # Theoretical m/z is gated by raw_has_signal; raw counts and PPM stay explicit.
+  xic_use_theoretical_mz: true
+  pair_scale_init: 10.0
+  pair_bias_init: -2.0
+  use_library_intensity: true
+  rt_embedding:
+    enabled: true
+    hidden_dim: 64
+    output_dim: 32
+    dropout: 0.1
+    scale_min: 0.7164716079711914
+  model_init: true
+  parameter_path: null
+Train:
+  precision: bf16
+  epoch: 20
+  lr: 0.0001
+  optimizer: adamw
+  weight_decay: 0.01
+  scheduler: cosine
+  min_lr: 0.0000001
+  warmup_steps: 1000
+  max_grad_norm: 2.0
+  find_unused_parameters: false
+  is_save_model: true
+  save_model_path: ./outputs/run-01/checkpoints
+  is_save_result: true
+  save_result_path: ./outputs/run-01/results
+  mode: train_eva
+  resume_path: null
+Loss:
+  classification_weight: 1.0
+  pair_weight: 0.5
+  infonce_weight: 0.5
+  pair_warmup_fraction: 0.05
+  infonce_warmup_fraction: 0.05
+  infonce_temperature: 0.1
+  infonce_global_batch: true
+  # Only positive pseudo-labels are filtered by confidence.
+  positive_qvalue_max: 0.01
+  bce_group_weights:
+    target: 1.0
+    decoy: 1.0
+    entrapment: 1.0
+Logging:
+  backends: []
+  project: DIA-CLIP
+  experiment_name: run-01
+  mode: offline
+  logdir: ./outputs/run-01/logs

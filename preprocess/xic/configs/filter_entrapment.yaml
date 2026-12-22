@@ -1,0 +1,12 @@
+# 相对路径以本 YAML 所在目录为基准。按样本的真实物种选择参考谱库。
+General:
+  workers: 4
+  batch_size: 1024
+  report_path: ../reports/entrapment.csv
+
+Datasets:
+  - name: Human
+    input_dir: ../xic-entrapment
+    output_dir: ../xic-train
+    libraries:
+      - /data/libraries/humanlib.parquet

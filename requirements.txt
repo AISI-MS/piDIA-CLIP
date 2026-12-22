@@ -1,14 +1,13 @@
-# Core
-torch==2.7.1
-torchaudio==2.7.1
-torchvision==0.22.1
-numpy==2.3.1
-pandas==2.3.1
-scikit-learn==1.7.0
-scipy==1.16.0
-tensorboard==2.19.0
+# Training and preprocessing. Install a CUDA build of PyTorch for GPU training.
+torch>=2
+numpy
+pandas
+pyarrow
+PyYAML
+scipy
+matplotlib
+tqdm
+numba
+lxml
 
-# Progress & I/O
-tqdm==4.67.1
-lxml==6.0.0
-pyarrow==20.0.0
+# Optional packages: alphatims (TIMS), swanlab or tensorboard (logging).
